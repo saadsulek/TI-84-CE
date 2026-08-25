@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TI-84 Plus CE</title>
+<style>
+  :root{
+    --body-color:#3d3d3f;
+    --body-color-light:#525254;
+    --screen-bezel:#111214;
+    --screen-bg:#f4f7f1;
+    --screen-text:#1a1a1a;
+    --key-dark:#333336;
+    --key-dark-hi:#46464a;
+    --key-fn:#525459;
+    --key-fn-hi:#65666c;
+    --key-nav:#3a3a3d;
+    --key-op:#1f2a44;
+    --key-op-hi:#2c3a5e;
+    --key-2nd:#2fa8b8;
+    --key-2nd-hi:#3cc0d1;
+    --key-alpha:#3f9d4a;
+    --key-alpha-hi:#4db55a;
+    --key-graph:#4a4a4e;
+    --2nd-label:#f4d23a;
+    --alpha-label:#7ee08a;
+    --enter-color:#1f2a44;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:radial-gradient(circle at 30% 20%, #2b2b30, #131315 70%);
+    font-family:'Segoe UI', Arial, sans-serif;
+    padding:20px;
+  }
+  .calc{
+    width:420px;
+    max-width:100%;
+    background:linear-gradient(160deg, var(--body-color-light), var(--body-color) 40%, #2c2c2e);
+    border-radius:22px;
+    padding:18px 16px 22px;
+    box-shadow:0 30px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+    position:relative;
+  }
+  .brand{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    color:#c9c9cc;
+    font-size:11px;
+    letter-spacing:1px;
+    padding:0 4px 8px;
+  }
+  .brand b{color:#e7e7ea;font-size:13px;letter-spacing:.5px;}
+  .brand .model{color:#9fd6de;font-weight:600;}
+
+  .screen-wrap{
+    background:var(--screen-bezel);
+    border-radius:10px;
+    padding:10px 10px 14px;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.7);
+    margin-bottom:14px;
+  }
+  .screen{
+    background:var(--screen-bg);
+    border-radius:3px;
+    height:210px;
+    padding:6px 8px;
+    display:flex;
+    flex-direction:column;
+    font-family:'Consolas','Courier New',monospace;
+    color:var(--screen-text);
+    position:relative;
+    overflow:hidden;
+  }
+  .status-bar{
+    display:flex;
+    gap:8px;
+    font-size:10px;
+    font-weight:700;
+    height:14px;
+    color:#7a7a7a;
+    letter-spacing:.5px;
+  }
+  .status-bar span{opacity:.25;}
+  .status-bar span.active{opacity:1;color:#1a6ea8;}
+  .status-bar span.active.deg{color:#a03a3a;}
+
+  .hist{
+    flex:1;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    font-size:15px;
+    line-height:1.28;
+  }
+  .hist-entry{ text-align:right; color:#333; white-space:pre-wrap; word-break:break-all;}
+  .hist-result{ text-align:right; color:#111; font-weight:600; margin-bottom:4px; white-space:pre-wrap; word-break:break-all;}
+  .current-line{
+    font-size:16px;
+    min-height:20px;
+    white-space:pre-wrap;
+    word-break:break-all;
+    text-align:right;
+  }
+  .cursor{
+    display:inline-block;
+    width:2px;
+    height:14px;
+    background:#1a1a1a;
+    vertical-align:-2px;
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0;}}
+
+  .graph-canvas{width:100%;height:100%;display:block;background:#fbfbf8;}
+  .menu-screen{font-size:14px;line-height:1.9;padding-top:4px;}
+  .menu-screen .row{display:flex;justify-content:space-between;}
+  .menu-screen .sel{background:#1a6ea8;color:#fff;padding:0 4px;border-radius:2px;}
+  .menu-title{font-weight:700;border-bottom:1px solid #999;margin-bottom:4px;padding-bottom:2px;}
+  .trace-readout{position:absolute;bottom:4px;left:6px;font-size:11px;color:#1a6ea8;font-weight:700;}
+
+  .keys{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:7px;
+  }
+  .key{
+    position:relative;
+    border:none;
+    border-radius:8px;
+    height:38px;
+    cursor:pointer;
+    color:#f2f2f2;
+    font-size:12.5px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--key-dark);
+    box-shadow:0 2px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+    user-select:none;
+    transition:transform .04s ease;
+    padding:0 2px;
+  }
+  .key:active{transform:translateY(2px);box-shadow:0 0 0 rgba(0,0,0,.35);}
+  .key .lbl-2nd{position:absolute;top:1px;left:4px;font-size:8px;color:var(--2nd-label);font-weight:700;}
+  .key .lbl-alpha{position:absolute;top:1px;right:4px;font-size:8px;color:var(--alpha-label);font-weight:700;}
+  .key .lbl-main{pointer-events:none;}
+
+  .key-graph{background:var(--key-graph);color:#dfe7ff;font-size:11px;}
+  .key-nav{background:var(--key-nav);}
+  .key-fn{background:var(--key-fn);}
+  .key-fn:hover{background:var(--key-fn-hi);}
+  .key-op{background:var(--key-op);}
+  .key-op:hover{background:var(--key-op-hi);}
+  .key-2nd{background:var(--key-2nd);color:#052226;}
+  .key-2nd.on{background:var(--key-2nd-hi);box-shadow:0 0 0 2px #bdf0f5, 0 2px 0 rgba(0,0,0,.35);}
+  .key-alpha{background:var(--key-alpha);color:#052607;}
+  .key-alpha.on{background:var(--key-alpha-hi);box-shadow:0 0 0 2px #c9f5ce, 0 2px 0 rgba(0,0,0,.35);}
+  .key-enter{background:var(--enter-color);grid-column:span 1;}
+  .key-on{background:#161618;color:#d65b5b;font-size:10px;}
+
+  .arrow-pad{
+    grid-column:4 / 6;
+    grid-row:2 / 4;
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    grid-template-rows:1fr 1fr;
+    gap:4px;
+  }
+  .arrow-pad .key{height:auto;border-radius:6px;font-size:13px;}
+  .arrow-up{grid-column:2;grid-row:1;border-radius:6px 6px 3px 3px;}
+  .arrow-left{grid-column:1;grid-row:2;border-radius:6px 3px 3px 6px;}
+  .arrow-right{grid-column:3;grid-row:2;border-radius:3px 6px 6px 3px;}
+  .arrow-down{grid-column:2;grid-row:2;border-radius:3px 3px 6px 6px;}
+
+  .footer-note{
+    text-align:center;
+    color:#7d7d80;
+    font-size:9.5px;
+    margin-top:10px;
+    letter-spacing:.4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="brand"><b>SAAD INSTRUMENTS</b><span class="model">TI-84 Plus CE</span></div>
+
+  <div class="screen-wrap">
+    <div class="screen" id="screen">
+      <div class="status-bar">
+        <span id="ind-2nd">2ND</span>
+        <span id="ind-alpha">ALPHA</span>
+        <span id="ind-deg" class="active deg">DEG</span>
+        <span id="ind-rad">RAD</span>
+      </div>
+      <div id="screenBody" style="flex:1;position:relative;overflow:hidden;"></div>
+    </div>
+  </div>
+
+  <div class="keys" id="keys"></div>
+
+  <div class="footer-note">HTML · CSS · JS replica — not affiliated with Texas Instruments</div>
+</div>
+
+<script>
+/* =========================================================
+   1. EXPRESSION ENGINE (tokenizer + recursive-descent parser)
+   ========================================================= */
+function tokenize(s){
+  const tokens=[]; let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(c===' '){i++;continue;}
+    if(/[0-9.]/.test(c)){
+      let start=i;
+      while(i<s.length && /[0-9.]/.test(s[i])) i++;
+      let numStr=s.slice(start,i);
+      if(s[i]==='ᴇ'){
+        i++;
+        let expStart=i;
+        if(s[i]==='-') i++;
+        while(i<s.length && /[0-9]/.test(s[i])) i++;
+        numStr+='e'+s.slice(expStart,i);
+      }
+      tokens.push({type:'NUM',value:parseFloat(numStr)});
+      continue;
+    }
+    if(c==='π'){tokens.push({type:'CONST',value:Math.PI});i++;continue;}
+    if(c==='ℯ'){tokens.push({type:'CONST',value:Math.E});i++;continue;}
+    if(s.slice(i,i+3)==='Ans'){tokens.push({type:'ANS'});i+=3;continue;}
+    let matched=false;
+    for(const f of ['sin⁻¹(','cos⁻¹(','tan⁻¹(','sin(','cos(','tan(','log(','ln(','abs(']){
+      if(s.slice(i,i+f.length)===f){
+        tokens.push({type:'FUNC',value:f.slice(0,-1)});
+        i+=f.length; matched=true; break;
+      }
+    }
+    if(matched) continue;
+    if(c==='√'){tokens.push({type:'FUNC',value:'√'});i++; if(s[i]==='(') i++; continue;}
+    if(s.slice(i,i+2)==='10' && s[i+2]==='^' && s[i+3]==='('){ /* not special-cased, handled by normal ^ */ }
+    if(c==='+'){tokens.push({type:'PLUS'});i++;continue;}
+    if(c==='-'||c==='−'){tokens.push({type:'MINUS'});i++;continue;}
+    if(c==='×'||c==='*'){tokens.push({type:'MUL'});i++;continue;}
+    if(c==='÷'||c==='/'){tokens.push({type:'DIV'});i++;continue;}
+    if(c==='^'){tokens.push({type:'CARET'});i++;continue;}
+    if(c==='('){tokens.push({type:'LPAREN'});i++;continue;}
+    if(c===')'){tokens.push({type:'RPAREN'});i++;continue;}
+    if(c==='²'){tokens.push({type:'SQUARE'});i++;continue;}
+    if(c==='!'){tokens.push({type:'FACT'});i++;continue;}
+    if(c==='⁻' && s[i+1]==='¹'){tokens.push({type:'INV'});i+=2;continue;}
+    if(c===','){tokens.push({type:'COMMA'});i++;continue;}
+    if(/[A-Za-zθ]/.test(c)){tokens.push({type:'VAR',value:c});i++;continue;}
+    i++; // skip unknown silently
+  }
+  return tokens;
+}
+
+function evalTokens(tokens, ctx){
+  let pos=0;
+  const peek=()=>tokens[pos];
+  const next=()=>tokens[pos++];
+
+  function parseExpression(){return parseAddSub();}
+  function parseAddSub(){
+    let node=parseTerm();
+    while(peek() && (peek().type==='PLUS'||peek().type==='MINUS')){
+      const op=next().type;
+      const rhs=parseTerm();
+      node = op==='PLUS' ? node+rhs : node-rhs;
+    }
+    return node;
+  }
+  function startsFactor(tok){
+    if(!tok) return false;
+    return ['NUM','CONST','FUNC','LPAREN','VAR','ANS'].includes(tok.type);
+  }
+  function parseTerm(){
+    let node=parseUnary();
+    while(peek() && (peek().type==='MUL'||peek().type==='DIV'||startsFactor(peek()))){
+      if(peek().type==='MUL'){next();node=node*parseUnary();}
+      else if(peek().type==='DIV'){next();node=node/parseUnary();}
+      else{node=node*parseUnary();}
+    }
+    return node;
+  }
+  function parseUnary(){
+    if(peek() && peek().type==='MINUS'){next();return -parseUnary();}
+    if(peek() && peek().type==='PLUS'){next();return parseUnary();}
+    return parsePower();
+  }
+  function parsePower(){
+    let base=parsePostfix();
+    if(peek() && peek().type==='CARET'){
+      next();
+      const exp=parseUnary();
+      base=Math.pow(base,exp);
+    }
+    return base;
+  }
+  function factorial(n){
+    if(n<0 || Math.floor(n)!==n) return NaN;
+    let r=1; for(let k=2;k<=n;k++) r*=k; return r;
+  }
+  function parsePostfix(){
+    let node=parsePrimary();
+    while(peek() && ['SQUARE','FACT','INV'].includes(peek().type)){
+      const t=next().type;
+      if(t==='SQUARE') node=node*node;
+      else if(t==='FACT') node=factorial(node);
+      else if(t==='INV') node=1/node;
+    }
+    return node;
+  }
+  function toRad(x){return ctx.degree ? x*Math.PI/180 : x;}
+  function fromRad(x){return ctx.degree ? x*180/Math.PI : x;}
+  function parsePrimary(){
+    const tok=peek();
+    if(!tok) throw new Error('SYNTAX');
+    if(tok.type==='NUM'){next();return tok.value;}
+    if(tok.type==='CONST'){next();return tok.value;}
+    if(tok.type==='ANS'){next();return ctx.ans;}
+    if(tok.type==='VAR'){next();return ctx.vars[tok.value] ?? 0;}
+    if(tok.type==='LPAREN'){
+      next();
+      const val=parseExpression();
+      if(peek() && peek().type==='RPAREN') next();
+      return val;
+    }
+    if(tok.type==='FUNC'){
+      next();
+      let arg;
+      if(peek() && peek().type==='LPAREN'){ next(); arg=parseExpression(); if(peek() && peek().type==='RPAREN') next(); }
+      else { arg=parseUnary(); }
+      switch(tok.value){
+        case 'sin': return Math.sin(toRad(arg));
+        case 'cos': return Math.cos(toRad(arg));
+        case 'tan': return Math.tan(toRad(arg));
+        case 'sin⁻¹': return fromRad(Math.asin(arg));
+        case 'cos⁻¹': return fromRad(Math.acos(arg));
+        case 'tan⁻¹': return fromRad(Math.atan(arg));
+        case 'log': return Math.log10(arg);
+        case 'ln': return Math.log(arg);
+        case '√': return Math.sqrt(arg);
+        case 'abs': return Math.abs(arg);
+        default: throw new Error('SYNTAX');
+      }
+    }
+    throw new Error('SYNTAX');
+  }
+  const result=parseExpression();
+  if(pos<tokens.length) throw new Error('SYNTAX');
+  if(Number.isNaN(result)) throw new Error('DOMAIN');
+  return result;
+}
+function evaluate(str,ctx){ return evalTokens(tokenize(str),ctx); }
+
+function formatNumber(n){
+  if(Number.isNaN(n)) return 'ERR:DOMAIN';
+  if(!isFinite(n)) return 'ERR:OVERFLOW';
+  if(Object.is(n,-0)) n=0;
+  if(Number.isInteger(n) && Math.abs(n)<1e13) return n.toString();
+  const abs=Math.abs(n);
+  if(abs!==0 && (abs<1e-3 || abs>=1e13)){
+    let exp=n.toExponential(9);
+    let [mant,e]=exp.split('e');
+    mant=parseFloat(mant).toString();
+    return mant+'E'+parseInt(e,10);
+  }
+  let s=n.toPrecision(10);
+  if(s.includes('.')) s=s.replace(/0+$/,'').replace(/\.$/,'');
+  if(s.includes('e')){ // toPrecision fallback to exponential for edge cases
+    let [mant,e]=s.split('e');
+    s=parseFloat(mant)+'E'+parseInt(e,10);
+  }
+  return s;
+}
+
+/* =========================================================
+   2. APPLICATION STATE
+   ========================================================= */
+const state={
+  expr:'', cursor:0,
+  history:[],           // {entry, result}
+  ans:0,
+  vars:{},
+  degree:true,
+  second:false,
+  alpha:false,
+  pendingRcl:false,
+  screenMode:'home',    // home | graph | window | mode | yeq
+  y1:'',
+  y1cursor:0,
+  win:{xmin:-10,xmax:10,xscl:1,ymin:-10,ymax:10,yscl:1},
+  winFieldIdx:0,
+  winFieldFresh:true,
+  winBuf:'',
+  modeSel:0,             // 0 = radian row unused now; degree/radian selector index
+  traceX:0
+};
+const WIN_FIELDS=['xmin','xmax','xscl','ymin','ymax','yscl'];
+
+function ctx(){ return {degree:state.degree, ans:state.ans, vars:state.vars}; }
+
+/* ---- buffer helpers (route to expr or y1 depending on screen) ---- */
+function activeBufferGet(){
+  return state.screenMode==='yeq' ? state.y1 : state.expr;
+}
+function activeBufferSet(v){
+  if(state.screenMode==='yeq') state.y1=v; else state.expr=v;
+}
+function activeCursorGet(){
+  return state.screenMode==='yeq' ? state.y1cursor : state.cursor;
+}
+function activeCursorSet(v){
+  if(state.screenMode==='yeq') state.y1cursor=v; else state.cursor=v;
+}
+function insertText(t){
+  if(state.screenMode==='window'){ insertWindowChar(t); return; }
+  const buf=activeBufferGet(); const c=activeCursorGet();
+  activeBufferSet(buf.slice(0,c)+t+buf.slice(c));
+  activeCursorSet(c+t.length);
+}
+function backspace(){
+  if(state.screenMode==='window'){ state.winBuf=state.winBuf.slice(0,-1); state.winFieldFresh=false; return; }
+  const buf=activeBufferGet(); const c=activeCursorGet();
+  if(c<=0) return;
+  activeBufferSet(buf.slice(0,c-1)+buf.slice(c));
+  activeCursorSet(c-1);
+}
+function moveCursor(d){
+  if(state.screenMode==='window'){
+    state.winFieldIdx=(state.winFieldIdx+d+6)%6;
+    state.winFieldFresh=true; state.winBuf='';
+    return;
+  }
+  const buf=activeBufferGet();
+  let c=activeCursorGet()+d;
+  c=Math.max(0,Math.min(buf.length,c));
+  activeCursorSet(c);
+}
+function insertWindowChar(t){
+  if(state.winFieldFresh){ state.winBuf=''; state.winFieldFresh=false; }
+  state.winBuf+=t;
+}
+function commitWindowField(){
+  if(state.winBuf!==''){
+    const f=WIN_FIELDS[state.winFieldIdx];
+    const v=parseFloat(state.winBuf);
+    if(!Number.isNaN(v)) state.win[f]=v;
+  }
+}
+
+/* =========================================================
+   3. KEY ACTIONS
+   ========================================================= */
+function doEnter(){
+  if(state.screenMode==='yeq'){ state.screenMode='graph'; render(); return; }
+  if(state.screenMode==='window'){ commitWindowField(); state.winFieldFresh=true; state.winBuf=''; render(); return; }
+  if(state.screenMode==='mode'){ state.degree = state.modeSel===0; state.screenMode='home'; render(); return; }
+  if(state.screenMode!=='home'){ state.screenMode='home'; render(); return; }
+  const line=state.expr.trim();
+  if(line===''){ return; }
+  try{
+    let display=line, result;
+    if(line.includes('→')){
+      const parts=line.split('→');
+      const left=parts[0];
+      const varName=(parts[1]||'').trim().replace(/[^A-Za-zθ]/g,'').charAt(0)||'X';
+      result=evaluate(left,ctx());
+      state.vars[varName]=result;
+      display=left+'\u2192'+varName;
+    } else {
+      result=evaluate(line,ctx());
+    }
+    state.ans=result;
+    state.history.push({entry:display, result:formatNumber(result)});
+    if(state.history.length>50) state.history.shift();
+  }catch(e){
+    state.history.push({entry:line, result:'ERROR: '+(e.message||'SYNTAX')});
+  }
+  state.expr=''; state.cursor=0;
+}
+function doClear(){
+  if(state.screenMode==='home'){
+    if(state.expr!==''){ state.expr=''; state.cursor=0; }
+    else state.history=[];
+  } else if(state.screenMode==='yeq'){
+    state.y1=''; state.y1cursor=0;
+  } else {
+    state.screenMode='home';
+  }
+}
+function toggleSecond(){ state.second=!state.second; state.alpha=false; }
+function toggleAlpha(){ state.alpha=!state.alpha; state.second=false; }
+function quitToHome(){ state.screenMode='home'; state.second=false; }
+function openMode(){ state.screenMode='mode'; state.modeSel = state.degree?0:1; }
+function openYeq(){ state.screenMode='yeq'; }
+function openWindow(){ state.screenMode='window'; state.winFieldIdx=0; state.winFieldFresh=true; state.winBuf=''; }
+function openGraph(){ state.screenMode='graph'; }
+function zoomStandard(){ state.win={xmin:-10,xmax:10,xscl:1,ymin:-10,ymax:10,yscl:1}; state.screenMode='graph'; }
+function openTrace(){ state.screenMode='graph'; state.traceMode=true; state.traceX=(state.win.xmin+state.win.xmax)/2; }
+function stoArrow(){ insertText('\u2192'); state.alpha=true; }
+function rcl(){ state.pendingRcl=true; state.alpha=true; }
+
+function digit(d){ return ()=>insertText(d); }
+function insText(t){ return ()=>insertText(t); }
+
+/* =========================================================
+   4. KEY DEFINITIONS
+   ========================================================= */
+const KEYS=[
+  // row 1 - graphing menu
+  {id:'y=',label:'Y=',cls:'key-graph',action:openYeq},
+  {id:'window',label:'WINDOW',cls:'key-graph',action:openWindow},
+  {id:'zoom',label:'ZOOM',cls:'key-graph',action:zoomStandard},
+  {id:'trace',label:'TRACE',cls:'key-graph',action:openTrace},
+  {id:'graph',label:'GRAPH',cls:'key-graph',action:openGraph},
+
+  // row 2/3 - nav + arrow cluster
+  {id:'2nd',label:'2ND',cls:'key-2nd',action:toggleSecond},
+  {id:'mode',label:'MODE',second:'QUIT',cls:'key-nav',action:openMode,secondAction:quitToHome},
+  {id:'del',label:'DEL',second:'INS',cls:'key-nav',action:backspace},
+  {id:'alpha',label:'ALPHA',cls:'key-alpha',action:toggleAlpha},
+  {id:'xtn',label:'X,T,θ,n',alpha:'θ',cls:'key-nav',action:insText('X')},
+  {id:'stat',label:'STAT',cls:'key-nav',action:()=>{}},
+
+  // row4
+  {id:'math',label:'MATH',alpha:'A',cls:'key-fn',action:()=>{}},
+  {id:'apps',label:'APPS',alpha:'B',cls:'key-fn',action:()=>{}},
+  {id:'prgm',label:'PRGM',alpha:'C',cls:'key-fn',action:()=>{}},
+  {id:'vars',label:'VARS',alpha:'D',cls:'key-fn',action:()=>{}},
+  {id:'clear',label:'CLEAR',cls:'key-fn',action:doClear},
+
+  // row5
+  {id:'xinv',label:'x⁻¹',alpha:'E',cls:'key-fn',action:insText('⁻¹')},
+  {id:'sin',label:'sin',second:'sin⁻¹',alpha:'F',cls:'key-fn',action:insText('sin('),secondAction:insText('sin⁻¹(')},
+  {id:'cos',label:'cos',second:'cos⁻¹',alpha:'G',cls:'key-fn',action:insText('cos('),secondAction:insText('cos⁻¹(')},
+  {id:'tan',label:'tan',second:'tan⁻¹',alpha:'H',cls:'key-fn',action:insText('tan('),secondAction:insText('tan⁻¹(')},
+  {id:'caret',label:'^',second:'π',alpha:'I',cls:'key-fn',action:insText('^'),secondAction:insText('π')},
+
+  // row6
+  {id:'square',label:'x²',second:'√',alpha:'J',cls:'key-fn',action:insText('²'),secondAction:insText('√(')},
+  {id:'comma',label:',',second:'EE',alpha:'K',cls:'key-fn',action:insText(','),secondAction:insText('ᴇ')},
+  {id:'lparen',label:'(',alpha:'L',cls:'key-fn',action:insText('(')},
+  {id:'rparen',label:')',alpha:'M',cls:'key-fn',action:insText(')')},
+  {id:'div',label:'÷',cls:'key-op',action:insText('÷')},
+
+  // row7
+  {id:'log',label:'log',second:'10ˣ',alpha:'N',cls:'key-fn',action:insText('log('),secondAction:insText('10^(')},
+  {id:'seven',label:'7',alpha:'O',cls:'key-fn',action:digit('7')},
+  {id:'eight',label:'8',alpha:'P',cls:'key-fn',action:digit('8')},
+  {id:'nine',label:'9',alpha:'Q',cls:'key-fn',action:digit('9')},
+  {id:'mul',label:'×',cls:'key-op',action:insText('×')},
+
+  // row8
+  {id:'ln',label:'ln',second:'eˣ',alpha:'R',cls:'key-fn',action:insText('ln('),secondAction:insText('ℯ^(')},
+  {id:'four',label:'4',alpha:'S',cls:'key-fn',action:digit('4')},
+  {id:'five',label:'5',alpha:'T',cls:'key-fn',action:digit('5')},
+  {id:'six',label:'6',alpha:'U',cls:'key-fn',action:digit('6')},
+  {id:'sub',label:'−',cls:'key-op',action:insText('−')},
+
+  // row9
+  {id:'sto',label:'STO▶',second:'RCL',cls:'key-fn',action:stoArrow,secondAction:rcl},
+  {id:'one',label:'1',alpha:'V',cls:'key-fn',action:digit('1')},
+  {id:'two',label:'2',alpha:'W',cls:'key-fn',action:digit('2')},
+  {id:'three',label:'3',alpha:'X',cls:'key-fn',action:digit('3')},
+  {id:'add',label:'+',cls:'key-op',action:insText('+')},
+
+  // row10
+  {id:'on',label:'ON',cls:'key-on',action:()=>{ state.expr=''; state.cursor=0; state.screenMode='home'; }},
+  {id:'zero',label:'0',alpha:'Y',cls:'key-fn',action:digit('0')},
+  {id:'decimal',label:'.',alpha:'Z',cls:'key-fn',action:digit('.')},
+  {id:'negative',label:'(-)',second:'Ans',cls:'key-fn',action:insText('−'),secondAction:insText('Ans')},
+  {id:'enter',label:'ENTER',cls:'key-op key-enter',action:doEnter},
+];
+
+/* =========================================================
+   5. DOM BUILD
+   ========================================================= */
+const keysEl=document.getElementById('keys');
+
+function buildKeys(){
+  keysEl.innerHTML='';
+  // insert arrow-pad after the 8th physical slot logically; we place all normal keys in order,
+  // grid auto-flow handles rows 1,4-10 naturally (5 per row). For rows 2-3 we only have 3 keys each
+  // (2nd,mode,del / alpha,xtn,stat) so we manually position them and inject the arrow pad.
+  KEYS.forEach((k,idx)=>{
+    const btn=document.createElement('button');
+    btn.className='key '+k.cls;
+    btn.dataset.id=k.id;
+    let html='';
+    if(k.second) html+=`<span class="lbl-2nd">${k.second}</span>`;
+    if(k.alpha) html+=`<span class="lbl-alpha">${k.alpha}</span>`;
+    html+=`<span class="lbl-main">${k.label}</span>`;
+    btn.innerHTML=html;
+    btn.addEventListener('click',()=>handleKey(k));
+    keysEl.appendChild(btn);
+
+    // manual grid placement for the nav rows so arrow-pad fits
+    if(idx>=5 && idx<=10){
+      const row = idx<=7 ? 2 : 3;
+      const col = idx<=7 ? (idx-5+1) : (idx-8+1);
+      btn.style.gridRow=row;
+      btn.style.gridColumn=col;
+    }
+  });
+  // arrow pad
+  const pad=document.createElement('div');
+  pad.className='arrow-pad';
+  const dirs=[['▲','arrow-up',0,-1],['◄','arrow-left',-1,0],['►','arrow-right',1,0],['▼','arrow-down',0,1]];
+  dirs.forEach(([sym,cls])=>{
+    const b=document.createElement('button');
+    b.className='key key-nav '+cls;
+    b.innerHTML=`<span class="lbl-main">${sym}</span>`;
+    b.addEventListener('click',()=>handleArrow(cls));
+    pad.appendChild(b);
+  });
+  keysEl.appendChild(pad);
+}
+function handleArrow(cls){
+  if(state.screenMode==='mode'){
+    if(cls==='arrow-left') state.modeSel=0;
+    if(cls==='arrow-right') state.modeSel=1;
+    render(); return;
+  }
+  if(state.screenMode==='window'){
+    if(cls==='arrow-up') moveCursor(-1);
+    if(cls==='arrow-down') moveCursor(1);
+    render(); return;
+  }
+  if(state.screenMode==='graph' && state.traceMode){
+    const step=(state.win.xmax-state.win.xmin)/200;
+    if(cls==='arrow-left') state.traceX-=step;
+    if(cls==='arrow-right') state.traceX+=step;
+    render(); return;
+  }
+  if(cls==='arrow-left') moveCursor(-1);
+  if(cls==='arrow-right') moveCursor(1);
+  if(cls==='arrow-up' && state.history.length){ state.expr=state.history[state.history.length-1].entry.replace('\u2192','→'); state.cursor=state.expr.length; }
+  render();
+}
+
+function handleKey(k){
+  if(state.alpha && k.alpha){
+    if(state.pendingRcl){
+      insertText(formatNumber(state.vars[k.alpha] ?? 0));
+      state.pendingRcl=false;
+    } else if(k.id==='xtn'){
+      insertText('θ');
+    } else {
+      insertText(k.alpha);
+    }
+    state.alpha=false;
+    render(); return;
+  }
+  if(state.second){
+    state.second=false;
+    if(k.secondAction){ k.secondAction(); render(); return; }
+  }
+  if(k.action) k.action();
+  render();
+}
+
+/* =========================================================
+   6. RENDER
+   ========================================================= */
+const screenBody=document.getElementById('screenBody');
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function render(){
+  document.getElementById('ind-2nd').classList.toggle('active',state.second);
+  document.getElementById('ind-alpha').classList.toggle('active',state.alpha);
+  document.getElementById('ind-deg').classList.toggle('active',state.degree);
+  document.getElementById('ind-rad').classList.toggle('active',!state.degree);
+
+  if(state.screenMode==='home'){
+    renderHome();
+  } else if(state.screenMode==='yeq'){
+    renderYeq();
+  } else if(state.screenMode==='window'){
+    renderWindow();
+  } else if(state.screenMode==='mode'){
+    renderMode();
+  } else if(state.screenMode==='graph'){
+    renderGraph();
+  }
+}
+
+function renderHome(){
+  let hist='';
+  state.history.slice(-5).forEach(h=>{
+    hist+=`<div class="hist-entry">${esc(h.entry)}</div><div class="hist-result">${esc(h.result)}</div>`;
+  });
+  const buf=state.expr, c=state.cursor;
+  const line=`${esc(buf.slice(0,c))}<span class="cursor"></span>${esc(buf.slice(c))}`;
+  screenBody.innerHTML=`<div class="hist">${hist}</div><div class="current-line">${line}</div>`;
+}
+
+function renderYeq(){
+  const buf=state.y1, c=state.y1cursor;
+  const line=`Y1=${esc(buf.slice(0,c))}<span class="cursor"></span>${esc(buf.slice(c))}`;
+  screenBody.innerHTML=`<div class="menu-screen"><div class="menu-title">Y=</div><div class="row">${line}</div>
+  <div style="margin-top:14px;font-size:11px;color:#666;">Enter a function of X, then press GRAPH or ENTER.</div></div>`;
+}
+
+function renderWindow(){
+  let rows='';
+  const labels={xmin:'Xmin',xmax:'Xmax',xscl:'Xscl',ymin:'Ymin',ymax:'Ymax',yscl:'Yscl'};
+  WIN_FIELDS.forEach((f,i)=>{
+    const isSel=i===state.winFieldIdx;
+    const val = isSel && !state.winFieldFresh ? state.winBuf : state.win[f].toString();
+    rows+=`<div class="row"><span>${labels[f]}=</span><span class="${isSel?'sel':''}">${esc(val)}${isSel?'<span class=\"cursor\"></span>':''}</span></div>`;
+  });
+  screenBody.innerHTML=`<div class="menu-screen"><div class="menu-title">WINDOW</div>${rows}
+  <div style="margin-top:10px;font-size:10.5px;color:#666;">▲▼ select field · type a number · ENTER confirms</div></div>`;
+}
+
+function renderMode(){
+  screenBody.innerHTML=`<div class="menu-screen"><div class="menu-title">MODE</div>
+  <div class="row"><span class="${state.modeSel===0?'sel':''}">Radian</span><span class="${state.modeSel===1?'sel':''}">Degree</span></div>
+  <div style="margin-top:14px;font-size:11px;color:#666;">◄ ► to choose · ENTER to confirm</div></div>`;
+}
+
+function renderGraph(){
+  screenBody.innerHTML=`<canvas class="graph-canvas" id="gcanvas"></canvas>${state.traceMode?'<div class="trace-readout" id="traceReadout"></div>':''}`;
+  const canvas=document.getElementById('gcanvas');
+  const rect=canvas.getBoundingClientRect();
+  const W = Math.max(280, Math.round(rect.width))||280;
+  const H = Math.max(150, Math.round(rect.height))||150;
+  canvas.width=W; canvas.height=H;
+  const g=canvas.getContext('2d');
+  const {xmin,xmax,ymin,ymax,xscl,yscl}=state.win;
+
+  const toPx=(x)=> (x-xmin)/(xmax-xmin)*W;
+  const toPy=(y)=> H-(y-ymin)/(ymax-ymin)*H;
+
+  g.clearRect(0,0,W,H);
+  // gridlines
+  g.strokeStyle='#dcdcd4'; g.lineWidth=1;
+  for(let gx=Math.ceil(xmin/xscl)*xscl; gx<=xmax; gx+=xscl){
+    g.beginPath(); g.moveTo(toPx(gx),0); g.lineTo(toPx(gx),H); g.stroke();
+  }
+  for(let gy=Math.ceil(ymin/yscl)*yscl; gy<=ymax; gy+=yscl){
+    g.beginPath(); g.moveTo(0,toPy(gy)); g.lineTo(W,toPy(gy)); g.stroke();
+  }
+  // axes
+  g.strokeStyle='#888'; g.lineWidth=1.3;
+  g.beginPath(); g.moveTo(toPx(0),0); g.lineTo(toPx(0),H); g.stroke();
+  g.beginPath(); g.moveTo(0,toPy(0)); g.lineTo(W,toPy(0)); g.stroke();
+
+  // function curve
+  if(state.y1.trim()!==''){
+    g.strokeStyle='#1a6ea8'; g.lineWidth=2.2; g.beginPath();
+    let started=false, prevY=null;
+    for(let px=0; px<=W; px++){
+      const gx=xmin+(px/W)*(xmax-xmin);
+      const c=ctx(); c.vars=Object.assign({},state.vars,{X:gx});
+      let gy;
+      try{ gy=evaluate(state.y1,c); }catch(e){ gy=NaN; }
+      if(Number.isFinite(gy)){
+        const py=toPy(gy);
+        if(!started || (prevY!==null && Math.abs(py-prevY)>H*1.5)){ g.moveTo(px,py); started=true; }
+        else g.lineTo(px,py);
+        prevY=py;
+      } else { started=false; prevY=null; }
+    }
+    g.stroke();
+  }
+
+  if(state.traceMode){
+    const gx=state.traceX;
+    const c=ctx(); c.vars=Object.assign({},state.vars,{X:gx});
+    let gy=NaN;
+    try{ gy=evaluate(state.y1,c); }catch(e){}
+    const ro=document.getElementById('traceReadout');
+    if(Number.isFinite(gy)){
+      g.fillStyle='#1a6ea8';
+      g.beginPath(); g.arc(toPx(gx),toPy(gy),3.5,0,7); g.fill();
+      if(ro) ro.textContent=`X=${gx.toFixed(3)}  Y=${gy.toFixed(3)}`;
+    } else if(ro){ ro.textContent=`X=${gx.toFixed(3)}  Y=undefined`; }
+  }
+}
+
+/* =========================================================
+   7. PHYSICAL KEYBOARD SUPPORT
+   ========================================================= */
+window.addEventListener('keydown',(e)=>{
+  const k=e.key;
+  if(/^[0-9]$/.test(k)){ insertText(k); render(); return; }
+  if(k==='.'){ insertText('.'); render(); return; }
+  if(k==='+'){ insertText('+'); render(); return; }
+  if(k==='-'){ insertText('−'); render(); return; }
+  if(k==='*'){ insertText('×'); render(); return; }
+  if(k==='/'){ e.preventDefault(); insertText('÷'); render(); return; }
+  if(k==='^'){ insertText('^'); render(); return; }
+  if(k==='('){ insertText('('); render(); return; }
+  if(k===')'){ insertText(')'); render(); return; }
+  if(k==='Enter' || k==='='){ e.preventDefault(); doEnter(); render(); return; }
+  if(k==='Backspace'){ backspace(); render(); return; }
+  if(k==='Escape'){ doClear(); render(); return; }
+  if(k==='ArrowLeft'){ handleArrow('arrow-left'); return; }
+  if(k==='ArrowRight'){ handleArrow('arrow-right'); return; }
+  if(k==='ArrowUp'){ handleArrow('arrow-up'); return; }
+  if(k==='ArrowDown'){ handleArrow('arrow-down'); return; }
+});
+
+/* =========================================================
+   8. INIT
+   ========================================================= */
+buildKeys();
+render();
+window.addEventListener('resize',()=>{ if(state.screenMode==='graph') render(); });
+</script>
+</body>
+</html>
